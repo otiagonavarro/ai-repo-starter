@@ -153,6 +153,11 @@ class MainTests(unittest.TestCase):
         out_patch = patch.object(review, "OUT_ROOT", Path(self._tmp.name))
         out_patch.start()
         self.addCleanup(out_patch.stop)
+        # --reviewers auto looks for the CLIs on PATH; pretend claude and cursor exist.
+        on_path = {"claude": "/bin/claude", "agent": "/bin/agent"}
+        which_patch = patch.object(review.shutil, "which", side_effect=on_path.get)
+        which_patch.start()
+        self.addCleanup(which_patch.stop)
 
     def test_failed_gates_stop_before_any_reviewer(self):
         with (
@@ -196,10 +201,7 @@ class MainTests(unittest.TestCase):
         )
 
     def _assert_both_reviewers_run_and_exit_with(self, cursor_passes, expected_code):
-        with patch.object(review.shutil, "which", return_value="/bin/x"):
-            code, called = self._run_main_with(
-                {"claude": True, "cursor": cursor_passes}, "claude,cursor"
-            )
+        code, called = self._run_main_with({"claude": True, "cursor": cursor_passes})
         self.assertEqual(code, expected_code)
         self.assertEqual(called, ["claude", "cursor"])
 
