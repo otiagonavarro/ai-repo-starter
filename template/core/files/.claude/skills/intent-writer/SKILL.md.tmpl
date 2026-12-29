@@ -1,0 +1,86 @@
+---
+name: intent-writer
+description: Interview the user to draft an intent.md — the "what's wanted, why, and under which constraints" proto-spec (Stage 1 of the intent → spec → plan lifecycle). Trigger when the user wants to capture a new feature/change idea, kick off a ticket ({{ai.ticket_example}}), says the intent.md needs to be written, or asks for a "proposal" before scoping starts. Writes docs/intent/<key>-<slug>/intent.md (plus provenance.json) for the owner to approve — the file that gates spec-plan-writer.
+---
+
+<!-- markdownlint-disable -->
+This skill produces `intent.md`, the first artifact of the lifecycle (intent → spec → plan). It replaces long refinement cycles with a direct interview: brainstorm with the user, write the proto-spec, get it corrected and approved before it's committed.
+
+Layout: one folder per change in `docs/intent/<key>-<slug>/` with `intent.md`, `spec.md`, `plan.md` and `provenance.json` (see `docs/intent/README.md`).
+
+Do NOT design a solution here and do NOT write spec.md or plan.md — that's `spec-plan-writer`, and it only runs after this file is approved.
+
+## Process
+
+1. **Locate the folder.** Get the ticket key (e.g. `{{ai.ticket_example}}`) and a short name from the user (or derive the name from what they described) and slugify it: `docs/intent/<key-lowercase>-<slug>/`. Without a key, use just `<slug>` and record `Source: TBD`. If a folder with the same slug or key already has an `intent.md`, treat this as a revision: read it first and interview only about what changes.
+
+2. **Grill the user.** Direct questions, one topic at a time, until each item is concrete enough to act on:
+   - **Problem**: what's broken or missing today, for whom, observed how.
+   - **Why now**: the actual driver (incident, deadline, request, cost, compliance).
+   - **Proposed outcome**: what "done" looks like; measurable if possible.
+   - **Affected users/systems**: teams, modules, services, data and downstream consumers. Check the code for consumers of anything public that changes, and name them.
+   - **Constraints**: technical, sources of truth, deadline, budget, compliance, backward compatibility.
+   - **Decision criteria** (when the output feeds a decision): what makes it go / no-go.
+   - **Out of scope** and **Open questions** (real unknowns, not filler).
+
+   Look facts up in the code yourself instead of asking. If an answer is vague, push back once with a sharper follow-up; if it's still vague, record it as an Open Question instead of stalling.
+
+3. **Draft `intent.md`** from the template using only what the user said — don't invent constraints or scope. Write in the user's language (default: Portuguese). Use the vocabulary of `CONTEXT.md`.
+
+4. **Show the draft** and iterate until explicit approval. This is the owner's document; their edits win.
+
+5. **On approval**: write `intent.md` with `Status: approved` and write/update `provenance.json`:
+
+   ```json
+   {
+     "key": "{{ai.ticket_example}}",
+     "provider": "<anthropic | openai | ...>",
+     "model": "<current model id>",
+     "promptVersion": "ai-native-sdlc/1",
+     "status": "approved",
+     "generatedAt": "<ISO-8601 timestamp>",
+     "artifacts": ["intent.md"]
+   }
+   ```
+
+   Tell the user the path and that `spec-plan-writer` picks up from here.
+
+<intent-template>
+
+# Intent: \<Nome da iniciativa\>
+
+Source: \<{{ai.ticket_example}} | TBD\>. Status: draft | approved. Owner: \<pessoa\>. Date: \<YYYY-MM-DD\>.
+
+## Problem
+
+O que está errado ou faltando hoje, na perspectiva de quem é afetado.
+
+## Why now
+
+O gatilho concreto — incidente, prazo, pedido, custo, compliance, oportunidade.
+
+## Proposed outcome
+
+Como é o "pronto". Mensurável sempre que possível.
+
+## Affected users and systems
+
+Times, módulos, serviços, dados e consumidores afetados.
+
+## Constraints
+
+Técnicas, fontes de verdade, prazo, orçamento, compliance, compatibilidade.
+
+## Decision criteria
+
+(Opcional) O que define a decisão, quando a entrega alimenta uma decisão.
+
+## Out of scope
+
+O que explicitamente não está coberto.
+
+## Open questions
+
+Incógnitas reais ainda abertas, a fechar antes ou durante o spec.md.
+
+</intent-template>

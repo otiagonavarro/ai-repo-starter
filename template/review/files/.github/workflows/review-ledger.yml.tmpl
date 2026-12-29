@@ -1,0 +1,40 @@
+name: Review Ledger
+
+# Validates docs/code-reviews/ and the review tools on every PR. With the
+# repository variable REQUIRE_REVIEW_LOG=true it also fails until the PR has a
+# row in reviews.jsonl (run /review-log <PR>); the skip-review-log label exempts.
+# Runs PR code, so the token gets read-only contents and no secrets.
+
+on:
+  pull_request:
+    branches: [{{ai.default_branch}}]
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+jobs:
+  ledger:
+    name: Review ledger
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Test the review tools
+        run: python -m unittest tools/tests/test_code_review_report.py tools/tests/test_pre_pr_review.py
+
+      - name: Validate the ledger format
+        run: python tools/code_review_report.py --check
+
+      - name: PR recorded in the ledger
+        if: vars.REQUIRE_REVIEW_LOG == 'true' && !contains(github.event.pull_request.labels.*.name, 'skip-review-log')
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: python tools/code_review_report.py --check --require-pr "$PR_NUMBER"

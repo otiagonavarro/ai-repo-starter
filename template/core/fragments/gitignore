@@ -1,0 +1,4 @@
+.scratch/
+CLAUDE.local.md
+.claude/settings.local.json
+*.starter-new

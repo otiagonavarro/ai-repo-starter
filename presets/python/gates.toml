@@ -1,0 +1,32 @@
+# Gates run by .claude/hooks/post_edit_gate.py after every Edit/Write of an agent.
+# First [[project]] whose root and globs match the edited file wins; its format,
+# lint, typecheck and test commands run in that order (sh, cwd = project root).
+# {file} = the edited file, relative to the project root. Keep them fast: they
+# run on every edit. Projects whose "requires" paths are missing are skipped.
+
+[settings]
+enabled = true
+timeout = 120
+
+# The agent tooling of the kit itself (hooks, sync, review scripts).
+[[project]]
+name = "agent-tooling"
+root = "."
+match = [".claude/hooks/*.py", "tools/*.py", "tools/**/*.py"]
+test = "python3 -m unittest discover -s tools/tests -t . -q"
+
+[[project]]
+name = "{{ai.project_name}}"
+root = "."
+match = ["*.py"]
+requires = [".venv"]
+lint = "uv run --frozen ruff check {file}"
+test = "uv run --frozen pytest -q -x -p no:cacheprovider"
+
+# Monorepo: one [[project]] per service, e.g.
+# [[project]]
+# name = "billing"
+# root = "services/billing"
+# match = ["*.py"]
+# requires = [".venv"]
+# test = ".venv/bin/python -m pytest -q -x -p no:cacheprovider"

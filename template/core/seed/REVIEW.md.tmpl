@@ -1,0 +1,54 @@
+# Instruções de revisão de código
+
+Este arquivo diz a qualquer revisor deste repositório — pessoa, `/code-review` do Claude Code, `/pre-pr-review` ou bot de PR — o que reportar, com qual severidade e com qual evidência. O `CLAUDE.md` importa este arquivo.
+{{if:review}}
+Todo achado de revisão é registrado em `docs/code-reviews/` (ver o `README.md` dessa pasta).
+{{endif}}
+
+## Severidades
+
+| Marcador | Severidade | Quando usar neste repositório |
+| --- | --- | --- |
+| 🔴 | Important | O merge quebraria comportamento, dado ou custo: resultado errado, dado perdido ou duplicado, custo sem teto, contrato público quebrado para quem consome, segredo ou dado pessoal exposto, deploy quebrado, ou reversão impossível. **TODO: liste os efeitos que são 🔴 no domínio de {{ai.project_name}}.** |
+| 🟡 | Nit | Problema real que não bloqueia: mensagem de erro confusa, caso de borda raro que se resolve sozinho, legibilidade. |
+| 🟣 | Pre-existing | Defeito que já existia e que este PR não introduziu. Não é atribuído ao autor. |
+
+Estilo, nomes e sugestões de refatoração são no máximo 🟡 Nit.
+
+## Limite de nits
+
+No máximo cinco 🟡 Nit por revisão: os cinco de maior impacto.
+
+## Evidência obrigatória
+
+Todo achado cita `arquivo:linha` e descreve um cenário concreto: entrada ou estado, depois o resultado errado. Não reporte comportamento deduzido só pelo nome de uma função ou variável; leia a implementação.
+
+## Sempre verificar
+
+- **Idempotência e reexecução.** Repetir a mesma chamada, mensagem ou período (retry, reentrega, reprocessamento) não duplica efeito. Uma escrita que já commitou e é repetida converge pela mesma chave.
+- **Limites de tempo e de tentativas.** Toda chamada externa tem *timeout*; todo *retry*, paginação ou loop automático tem teto. Atingir o teto sem a resposta é falha explícita.
+- **Falha não vira sucesso silencioso.** `except`/`catch` genérico que devolve sucesso é achado. Um caminho de falha novo gera erro ou alerta.
+- **Entrada explícita sem efeito.** Parâmetro, filtro ou opção que não seleciona nada termina com erro ou aviso, nunca com sucesso silencioso.
+- **Entrada externa tem tipo conferido** (requisição, outro serviço, saída de modelo de IA) antes do uso. Tipo inesperado vira recusa explícita (400/erro de validação), não 500.
+- **Recusa no lugar certo.** Quando a condição de recusa já é conhecida, a recusa acontece antes do passo caro ou com efeito. Toda pré-condição tem teste com o caso válido mais próximo.
+- **Estado compartilhado sob concorrência** usa *lock* ou escrita atômica; operação em várias partes é tudo ou nada.
+- **Segredos** vêm do gerenciador de segredos ou do ambiente, nunca de código, log ou mensagem.
+- **Dados pessoais** não vão para log nem alerta; exceção que pode carregar valor de linha é mascarada.
+- **Contratos.** Mudança em API, evento, schema ou CLI público confere os consumidores e é compatível ou versionada.
+- **Workflow de CI com permissão de escrita ou segredo** roda só definição confiável (não a do PR).
+- **Saída de agente de IA é dado não confiável.** O que o agente produz é validado por código determinístico antes de ter efeito.
+- **Artefatos gerados** são regenerados no PR que muda a fonte. Documentos aprovados em `docs/intent/` são atualizados ou recebem emenda quando a implementação diverge.
+- **Documentação afirma só o que o código confirma.**
+- **Testes que passam pelo motivo errado.** Um teste novo falha sem a mudança que cobre; valores esperados não recalculam o que o código faz; testes não chamam serviços reais.
+
+<!-- Acrescente aqui as regras do domínio. Cada tema que se repete em revisões vira uma regra nesta lista. -->
+
+## Não reportar
+
+- O que o CI, o pre-commit e os hooks já garantem (lint, formatação, markdownlint).
+- Arquivos gerados: `.agent/`, `.agents/hooks.json`, `.cursor/commands/`, `.gitnexus/`.
+- Código de teste que viola regras de produção de propósito.
+
+## Escopo reduzido
+
+Em `.claude/`, `.github/` e `tools/`, reporte só 🔴 Important de alta confiança.

@@ -1,0 +1,110 @@
+---
+name: spec-plan-writer
+description: After an intent.md is approved, generate spec.md (requirements & design — Stage 2) and then plan.md (implementation plan — Stage 3) in the same docs/intent/<key>-<slug>/ folder. Trigger when the user says the intent.md is approved and wants to move to design/spec, asks to generate spec.md or plan.md for a feature, or asks for a "change spec". Never writes or edits implementation code — nothing is implemented without an accepted plan.md.
+---
+
+<!-- markdownlint-disable -->
+This skill produces the two remaining lifecycle artifacts for a change already covered by an approved `intent.md`: `spec.md` (design) and then `plan.md` (build planning), both in the same `docs/intent/<key>-<slug>/` folder. Requirements use the `Requirement` / `Scenario` (WHEN/THEN) shape.
+
+Do NOT implement anything in this skill. Its output is documents only.
+
+## Process
+
+### Stage A — spec.md (design)
+
+1. **Locate and validate the folder.** Ask which change (key or slug), or infer it from the most recent `docs/intent/*/intent.md`. Read `intent.md` and `provenance.json`. If `intent.md` is missing or its `Status` is not `approved`, stop and send the user to `intent-writer`.
+
+2. **Ground the design in the codebase**, not just the intent text:
+   - Find existing patterns to follow and the modules this will touch or extend.
+{{if:gitnexus}}
+   - Use GitNexus `query()`/`context()` to find related execution flows and symbols.
+{{endif}}
+   - Read earlier specs in `docs/intent/` and ADRs in `docs/adr/` for the same area, so requirements don't contradict what's already decided.
+
+3. **Draft `spec.md`** from the template. Every requirement uses SHALL/MUST and has at least one `Scenario` with **WHEN**/**THEN**. Don't pad it with restated intent content.
+
+4. **Show the draft and iterate until explicit approval.** Write `spec.md` with `Status: approved` and add `"spec.md"` to `artifacts` in `provenance.json` (update `generatedAt`, `model`, `provider`).
+
+### Stage B — plan.md (build planning)
+
+Only after spec.md is approved.
+
+5. **Interview like plan mode**: propose an implementation strategy and iterate on file list, work order and risks with the engineer until they accept it.
+
+6. **Blast radius before committing to a step.** For every existing function, class or method the plan changes, find its callers
+{{if:gitnexus}}
+   with `impact({target, direction: "upstream"})` (see `AGENTS.md`)
+{{endif}}
+   and fold HIGH risks into the plan's Risks section — surface them, don't soften them.
+
+7. **Draft `plan.md`** from the template. `Proof` lists the checks that show the plan is done (tests, commands, observable behaviour) — the reviewer judges the PR against it.
+
+8. **Show the draft, get explicit approval.** Write `plan.md` with `Status: approved`, add `"plan.md"` to `artifacts` and set `"status": "approved"` in `provenance.json`.
+
+9. **Remind the user**: implementation starts only with this plan accepted; use `tdd` while implementing; if the implementation diverges, amend `plan.md` (section *Emendas*) in the same PR.
+{{if:review}}
+   Before opening the PR: `/pre-pr-review --spec docs/intent/<folder>/spec.md`.
+{{endif}}
+
+<spec-template>
+
+# Spec: \<Nome da iniciativa\>
+
+Source: \<{{ai.ticket_example}}\> · Intent: intent.md. Status: draft | approved.
+
+## Summary
+
+Uma ou duas frases sobre o que muda.
+
+## Requirements
+
+### Requirement: \<nome curto\>
+
+O sistema SHALL ...
+
+#### Scenario: \<nome\>
+
+- **WHEN** ...
+- **THEN** ...
+
+## Design
+
+Modelo de dados, contratos, interfaces, módulos tocados ou criados, e as decisões tomadas com o porquê.
+
+## Non-goals
+
+## Areas of concern
+
+Casos de borda, tratamento de erro, segurança/compliance e perguntas do intent.md ainda abertas (ou "None identified").
+
+</spec-template>
+
+<plan-template>
+
+# Plan: \<Nome da iniciativa\>
+
+Source: \<{{ai.ticket_example}}\> · Spec: spec.md. Status: draft | approved.
+
+## Files that change
+
+- `caminho/do/arquivo` — o que muda.
+
+## Order of work
+
+1. Passos em sequência, cada um verificável.
+
+## Risks
+
+- **\<risco\>** — descrição. *Mitigation*: ...
+
+## Rollback
+
+## Proof
+
+- Testes, comandos e comportamento observável que mostram que o plano foi cumprido.
+
+## Emendas
+
+(Mudanças de rumo durante a implementação, com data e motivo.)
+
+</plan-template>

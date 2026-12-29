@@ -1,0 +1,37 @@
+name: Agent Configs
+
+# .claude/ is the source of truth for skills, commands and hooks; Cursor and
+# Antigravity get generated copies (tools/sync_agent_configs.py). Fails when a PR
+# changes .claude/ without committing the regenerated files.
+
+on:
+  pull_request:
+    branches: [{{ai.default_branch}}]
+    paths:
+      - ".claude/**"
+      - ".agent/**"
+      - ".agents/**"
+      - ".cursor/**"
+      - "tools/**"
+
+permissions:
+  contents: read
+
+jobs:
+  check-agent-configs:
+    name: Generated agent configs are up to date
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Test the agent tooling
+        run: python -m unittest discover -s tools/tests -t . -q
+
+      - name: Check generated files
+        run: python tools/sync_agent_configs.py --check

@@ -1,0 +1,9 @@
+
+  # Add prettier/eslint here if the project wants them on commit, e.g. a local hook:
+  # - repo: local
+  #   hooks:
+  #     - id: eslint
+  #       name: eslint
+  #       entry: npx --no-install eslint --fix
+  #       language: system
+  #       files: \.(ts|tsx|js|jsx)$

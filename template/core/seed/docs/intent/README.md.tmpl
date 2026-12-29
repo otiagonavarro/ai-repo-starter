@@ -1,0 +1,12 @@
+# Intents, specs e planos
+
+Uma pasta por mudança: `docs/intent/<key>-<slug>/` (ex.: `{{ai.ticket_example}}` → `docs/intent/{{ai.ticket_example}}-nome-curto/` em minúsculas). Sem ticket, só `<slug>`.
+
+| Arquivo | Quem escreve | Gate |
+| --- | --- | --- |
+| `intent.md` | skill `intent-writer` (entrevista o dono) | `Status: approved` libera o spec |
+| `spec.md` | skill `spec-plan-writer` | `Status: approved` libera o plano |
+| `plan.md` | skill `spec-plan-writer` | `Status: approved` libera a implementação |
+| `provenance.json` | as duas skills | modelo, versão do prompt e artefatos gerados |
+
+Quando a implementação diverge do plano aprovado, registre na seção *Emendas* do `plan.md` no mesmo PR.

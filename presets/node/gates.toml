@@ -1,0 +1,26 @@
+# Gates run by .claude/hooks/post_edit_gate.py after every Edit/Write of an agent.
+# First [[project]] whose root and globs match the edited file wins; its format,
+# lint, typecheck and test commands run in that order (sh, cwd = project root).
+# {file} = the edited file, relative to the project root. Keep them fast: they
+# run on every edit. Projects whose "requires" paths are missing are skipped.
+
+[settings]
+enabled = true
+timeout = 120
+
+# The agent tooling of the kit itself (hooks, sync, review scripts).
+[[project]]
+name = "agent-tooling"
+root = "."
+match = [".claude/hooks/*.py", "tools/*.py", "tools/**/*.py"]
+test = "python3 -m unittest discover -s tools/tests -t . -q"
+
+[[project]]
+name = "{{ai.project_name}}"
+root = "."
+match = ["*.ts", "*.tsx", "*.js", "*.jsx", "*.mjs", "*.cjs"]
+exclude = ["node_modules/*", "dist/*", "build/*"]
+requires = ["node_modules"]
+lint = "npx --no-install eslint {file}"
+typecheck = "test ! -f tsconfig.json || npx --no-install tsc --noEmit -p ."
+test = "npm test --silent"

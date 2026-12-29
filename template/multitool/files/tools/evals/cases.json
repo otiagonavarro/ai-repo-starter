@@ -1,0 +1,32 @@
+[
+  {
+    "prompt": "Quero registrar uma ideia nova antes de começar: exportar os relatórios em CSV para os clientes",
+    "expected_skill": "intent-writer",
+    "should_trigger": true
+  },
+  {
+    "prompt": "O intent.md da exportação CSV foi aprovado; gera o spec.md",
+    "expected_skill": "spec-plan-writer",
+    "should_trigger": true
+  },
+  {
+    "prompt": "Corrige com TDD, red-green: o total do carrinho ignora o desconto",
+    "expected_skill": "tdd",
+    "should_trigger": true
+  },
+  {
+    "prompt": "Explica pra mim o que é complexidade ciclomática",
+    "expected_skill": "intent-writer",
+    "should_trigger": false
+  },
+  {
+    "prompt": "Qual a diferença entre git merge e git rebase?",
+    "expected_skill": "tdd",
+    "should_trigger": false
+  },
+  {
+    "prompt": "Renomeia a variável x para total nesse arquivo",
+    "expected_skill": "spec-plan-writer",
+    "should_trigger": false
+  }
+]

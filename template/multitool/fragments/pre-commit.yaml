@@ -1,0 +1,11 @@
+
+  - repo: local
+    hooks:
+      # Mirrors .claude/ skills, commands and hooks to Cursor and Antigravity; fails
+      # when it had to write, so the generated files get staged.
+      - id: sync-agent-configs
+        name: Sync .claude/ to Cursor and Antigravity
+        entry: python3 -B tools/sync_agent_configs.py
+        language: system
+        pass_filenames: false
+        files: ^\.claude/(skills|commands)/|^\.claude/settings\.json$|^\.agents?/|^\.cursor/commands/
